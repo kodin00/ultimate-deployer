@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+!data/README.md
+*.log
+.env
+secrets/
+.DS_Store

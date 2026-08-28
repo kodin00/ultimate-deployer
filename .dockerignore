@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.DS_Store
+data
+dist
+node_modules
+reference-apps
+secrets
+*.log

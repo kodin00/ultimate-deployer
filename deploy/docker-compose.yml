@@ -1,0 +1,51 @@
+services:
+  control-plane:
+    image: ${CONTROL_PLANE_IMAGE:-ultimate-deployer/control-plane:local}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /var/lib/ultimate-deployer
+      AUTH_MODE: ${AUTH_MODE:-local}
+      LISTEN_ADDR: 0.0.0.0
+      PORT: 3737
+      ULTIMATE_DEPLOYER_MASTER_KEY_FILE: /run/secrets/master_key
+      SETUP_TOKEN: ${SETUP_TOKEN:?set a one-time bootstrap token}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:${PORT:-3737}}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ALLOWED_CHECKOUT_ROOTS: ${ALLOWED_CHECKOUT_ROOTS:-}
+      RUNNER_DOCKER_SOCKET: /var/run/docker.sock
+      CONVERSION_RUNNER_IMAGE: ${CONVERSION_RUNNER_IMAGE:-ultimate-deployer/conversion-runner:local}
+      WORKER_RUNNER_IMAGE: ${WORKER_RUNNER_IMAGE:-ultimate-deployer/worker-runner:local}
+    ports:
+      - "${HOST_BIND_ADDR:-127.0.0.1}:${PORT:-3737}:3737"
+    group_add:
+      - "${DOCKER_GID:-0}"
+    volumes:
+      - ultimate_deployer_data:/var/lib/ultimate-deployer
+      # This lets the runner manager create isolated jobs. It is intentionally
+      # never mounted in either runner container; treat this service as trusted.
+      - /var/run/docker.sock:/var/run/docker.sock
+    secrets:
+      - master_key
+
+  conversion-runner:
+    image: ${CONVERSION_RUNNER_IMAGE:-ultimate-deployer/conversion-runner:local}
+    build:
+      context: ../runners/conversion
+    profiles: ["runner-images"]
+
+  worker-runner:
+    image: ${WORKER_RUNNER_IMAGE:-ultimate-deployer/worker-runner:local}
+    build:
+      context: ../runners/worker
+    profiles: ["runner-images"]
+
+secrets:
+  master_key:
+    file: ${MASTER_KEY_FILE:-../secrets/master_key}
+
+volumes:
+  ultimate_deployer_data:

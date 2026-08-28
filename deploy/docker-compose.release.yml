@@ -1,0 +1,38 @@
+services:
+  control-plane:
+    image: ${CONTROL_PLANE_IMAGE:-ghcr.io/kodin00/ultimate-deployer:master}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /var/lib/ultimate-deployer
+      AUTH_MODE: ${AUTH_MODE:-local}
+      LISTEN_ADDR: 0.0.0.0
+      PORT: 3737
+      ULTIMATE_DEPLOYER_MASTER_KEY_FILE: /run/secrets/master_key
+      SETUP_TOKEN: ${SETUP_TOKEN:?SETUP_TOKEN is required}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:${PORT:-3737}}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+      ALLOWED_CHECKOUT_ROOTS: ${ALLOWED_CHECKOUT_ROOTS:-}
+      RUNNER_DOCKER_SOCKET: /var/run/docker.sock
+      CONVERSION_RUNNER_IMAGE: ${CONVERSION_RUNNER_IMAGE:-ghcr.io/kodin00/ultimate-deployer-conversion-runner:master}
+      WORKER_RUNNER_IMAGE: ${WORKER_RUNNER_IMAGE:-ghcr.io/kodin00/ultimate-deployer-worker-runner:master}
+      MAX_CONVERSION_RUNNERS: ${MAX_CONVERSION_RUNNERS:-1}
+      MAX_WORKER_RUNNERS: ${MAX_WORKER_RUNNERS:-2}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "${HOST_BIND_ADDR:-0.0.0.0}:${PORT:-3737}:3737"
+    group_add:
+      - "${DOCKER_GID:-0}"
+    volumes:
+      - ultimate_deployer_data:/var/lib/ultimate-deployer
+      - /var/run/docker.sock:/var/run/docker.sock
+    secrets:
+      - master_key
+
+secrets:
+  master_key:
+    file: ${MASTER_KEY_FILE:-./secrets/master_key}
+
+volumes:
+  ultimate_deployer_data:
